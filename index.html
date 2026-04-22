@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>障害福祉サービス 月次報酬計算ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif; background: #f5f7fa; color: #333; font-size: 15px; line-height: 1.5; }
+
+  .header { background: #2563eb; color: white; padding: 16px 20px; border-bottom: 4px solid #1d4ed8; }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header p { font-size: 12px; opacity: 0.8; margin-top: 4px; }
+
+  .container { max-width: 900px; margin: 0 auto; padding: 16px; }
+
+  /* タブ */
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 8px; }
+  .tab { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; background: white; cursor: pointer; font-size: 13px; transition: all 0.2s; white-space: nowrap; }
+  .tab:hover { background: #eff6ff; border-color: #2563eb; }
+  .tab.active { background: #2563eb; color: white; border-color: #2563eb; }
+
+  /* カード */
+  .card { background: white; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card h2 { font-size: 14px; font-weight: 700; color: #2563eb; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+  .card h3 { font-size: 13px; font-weight: 600; color: #1f2937; margin-top: 12px; margin-bottom: 8px; }
+
+  /* フォーム */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group label { font-size: 12px; color: #666; margin-bottom: 4px; font-weight: 500; }
+  .form-group input, .form-group select { padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border 0.2s; }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .checkbox-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
+  .checkbox-label input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+
+  /* ユーザーリスト */
+  .user-item { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .user-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 8px; }
+  .user-name { font-weight: 600; color: #1f2937; }
+  .btn-del { background: #fee2e2; border: none; border-radius: 5px; color: #ef4444; cursor: pointer; font-size: 16px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .btn-del:hover { background: #fca5a5; }
+  .user-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; }
+  @media (max-width: 600px) { .user-fields { grid-template-columns: 1fr; } }
+  .user-field { display: flex; justify-content: space-between; }
+  .user-field-label { color: #666; }
+  .user-field-value { font-weight: 500; color: #333; }
+
+  /* 加算 */
+  .kazan-list { margin-top: 8px; }
+  .kazan-header { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 36px; gap: 8px; font-weight: 600; font-size: 11px; color: #666; margin-bottom: 8px; padding: 6px 0; border-bottom: 1px solid #e5e7eb; }
+  @media (max-width: 600px) { .kazan-header { grid-template-columns: 2fr 70px 70px 70px 32px; font-size: 10px; } }
+  .kazan-item { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 600px) { .kazan-item { grid-template-columns: 2fr 70px 70px 70px 32px; font-size: 12px; } }
+  .kazan-item label { font-size: 12px; color: #555; }
+  .kazan-item input { padding: 6px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 13px; width: 100%; }
+  .kazan-item select { padding: 6px 8px; border: 1px solid #ddd; border-radius: 5px; font-size: 13px; width: 100%; }
+
+  .btn-add { background: #eff6ff; border: 1px dashed #2563eb; color: #2563eb; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-top: 8px; transition: all 0.2s; font-weight: 500; }
+  .btn-add:hover { background: #dbeafe; }
+
+  /* 結果 */
+  .result-card { background: linear-gradient(135deg, #1d4ed8, #2563eb); color: white; border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+  .result-total-label { font-size: 13px; opacity: 0.85; margin-bottom: 4px; }
+  .result-total { font-size: 36px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+  .result-breakdown { margin-top: 16px; }
+  .result-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.2); font-size: 14px; }
+  .result-row:last-child { border-bottom: none; font-weight: 700; font-size: 15px; margin-top: 8px; padding-top: 8px; border-top: 2px solid rgba(255,255,255,0.4); }
+  .result-breakdown-detail { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.2); font-size: 13px; }
+  .result-detail-row { display: flex; justify-content: space-between; padding: 4px 0; }
+
+  .btn-reset { background: #f3f4f6; border: 1px solid #ddd; color: #555; padding: 10px 20px; border-radius: 7px; cursor: pointer; font-size: 14px; margin-right: 8px; transition: all 0.2s; }
+  .btn-reset:hover { background: #e5e7eb; }
+  .btn-print { background: #2563eb; border: none; color: white; padding: 10px 20px; border-radius: 7px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+  .btn-print:hover { background: #1d4ed8; }
+  .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .notice { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 7px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-top: 8px; }
+
+  .separator { height: 1px; background: #e5e7eb; margin: 16px 0; }
+
+  @media print {
+    body { background: white; }
+    .tabs, .btn-reset, .btn-print, .btn-add, .btn-del, .preset-select, .action-row { display: none !important; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+    .result-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .user-item { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>障害福祉サービス 月次報酬計算ツール</h1>
+  <p>令和6年度報酬改定基準</p>
+</div>
+
+<div class="container">
+  <!-- サービスタブ -->
+  <div class="tabs" id="tabs"></div>
+
+  <!-- 基本設定 -->
+  <div class="card">
+    <h2>📋 基本設定</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>地域区分</label>
+        <select id="region" onchange="calculate()">
+          <option value="11.40">1級地（11.40円/単位）</option>
+          <option value="11.12">2級地（11.12円/単位）</option>
+          <option value="11.05">3級地（11.05円/単位）</option>
+          <option value="10.96">4級地（10.96円/単位）</option>
+          <option value="10.88">5級地（10.88円/単位）</option>
+          <option value="10.73">6級地（10.73円/単位）</option>
+          <option value="10.61">7級地（10.61円/単位）</option>
+          <option value="10.00" selected>その他地域（10.00円/単位）</option>
+        </select>
+      </div>
+      <div class="form-group" id="capacity-group" style="display:none;">
+        <label>定員規模 / 障害支援区分</label>
+        <select id="capacity" onchange="calculate()"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- サービス別コンテンツ -->
+  <div id="serviceContent"></div>
+
+  <!-- 加算 -->
+  <div class="card" id="kazanCard">
+    <h2>➕ 加算設定</h2>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>処遇改善加算（グループホーム・生活介護・B型共通）</label>
+        <select id="shogugumi" onchange="calculate()">
+          <option value="">なし</option>
+          <option value="18.7">処遇改善加算Ⅰ（18.7%）</option>
+          <option value="12.0">処遇改善加算Ⅱ（12.0%）</option>
+          <option value="7.7">処遇改善加算Ⅲ（7.7%）</option>
+          <option value="4.0">特定処遇改善加算Ⅰ（4.0%）</option>
+          <option value="3.1">特定処遇改善加算Ⅱ（3.1%）</option>
+          <option value="1.3">ベースアップ等支援加算（1.3%）</option>
+        </select>
+      </div>
+    </div>
+    <div class="kazan-list" id="kazanList"></div>
+    <button class="btn-add" onclick="addPreset()">➕ 加算テンプレートを追加</button>
+    <button class="btn-add" onclick="addKazan()" style="margin-left:8px;">➕ 手動で加算を追加</button>
+  </div>
+
+  <!-- 結果 -->
+  <div class="result-card" id="resultCard">
+  2 <div class="result-total-label">月間報酬合計（概算）</div>
+    <div class="result-total" id="resultTotal">¥0</div>
+    <div class="result-breakdown" id="resultBreakdown"></div>
+  </div>
+
+  <div class="notice">⚠️ 単価は令和6年度基準の参考値です。実際の請求前に国保連資料・自治体通知で必ずご確認ください。改定時は設定を手動更新してください。</div>
+
+  <div class="action-row" style="margin-top:16px;">
+    <button class="btn-reset" onclick="resetAll()">🔄 リセット</button>
+    <button class="btn-print" onclick="window.print()">🖨️ 印刷 / PDF保存</button>
+  </div>
+</div>
+
+<script>
+// ===== サービス定義 =====
+const SERVICES = [
+  {
+    id: 'gh-kaigo',
+    name: 'GH介護サービス包括型',
+    type: 'gh',
+    units: { '6': 1152, '5': 938, '4': 677, '3': 565, '2': 398, '1': 340, 'none': 340 },
+    presets: [
+      { name: '夜間支援等体制加算Ⅰ', unit: 123, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅱ', unit: 64, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅲ', unit: 42, perUser: true, daily: true },
+      { name: '日中支援加算Ⅰ', unit: 94, perUser: true, daily: true },
+      { name: '日中支援加算Ⅱ', unit: 47, perUser: true, daily: true },
+      { name: '医療的ケア対応支援加算', unit: 39, perUser: true, daily: true },
+      { name: '強度行動障害支援加算', unit: 155, perUser: true, daily: true },
+      { name: '精神障害者地域移行特別加算', unit: 700, perUser: true, daily: false },
+      { name: '地域生活支援拠点等機能強化加算', unit: 50, perUser: false, daily: true },
+      { name: '入居者生活支援加算', unit: 33, perUser: true, daily: true },
+      { name: '栄養士配置加算', unit: 12, perUser: true, daily: true },
+      { name: '口腔衛生管理体制加算', unit: 30, perUser: true, daily: false },
+      { name: '地域協力活動加算', unit: 100, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅰ', unit: 187, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅱ', unit: 280, perUser: false, daily: false },
+      { name: '喀痰吸引等支援体制加算', unit: 40, perUser: true, daily: true },
+      { name: '看護職員配置加算', unit: 70, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅰ', unit: 15, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅱ', unit: 10, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅲ', unit: 6, perUser: true, daily: true },
+      { name: '欠席時対応加算', unit: 94, perUser: false, daily: false },
+    ]
+  },
+  {
+    id: 'gh-nichityu',
+    name: 'GH日中サービス支援型',
+    type: 'gh',
+    units:    { '6': 1054, '5': 858, '4': 618, '3': 518, '2': 360, '1': 309, 'none': 309 },
+    unitsOut: { '6':  858, '5': 706, '4': 514, '3': 430, '2': 304, '1': 261, 'none': 261 },
+    presets: [
+      { name: '夜間支援等体制加算Ⅰ', unit: 123, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅱ', unit: 64, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅲ', unit: 42, perUser: true, daily: true },
+      { name: '日中支援加算Ⅰ', unit: 94, perUser: true, daily: true },
+      { name: '日中支援加算Ⅱ', unit: 47, perUser: true, daily: true },
+      { name: '医療的ケア対応支援加算', unit: 39, perUser: true, daily: true },
+      { name: '強度行動障害支援加算', unit: 155, perUser: true, daily: true },
+      { name: '精神障害者地域移行特別加算', unit: 700, perUser: true, daily: false },
+      { name: '地域生活支援拠点等機能強化加算', unit: 50, perUser: false, daily: true },
+      { name: '入居者生活支援加算', unit: 33, perUser: true, daily: true },
+      { name: '栄養士配置加算', unit: 12, perUser: true, daily: true },
+      { name: '口腔衛生管理体制加算', unit: 30, perUser: true, daily: false },
+      { name: '地域協力活動加算', unit: 100, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅰ', unit: 187, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅱ', unit: 280, perUser: false, daily: false },
+      { name: '喀痰吸引等支援体制加算', unit: 40, perUser: true, daily: true },
+      { name: '看護職員配置加算', unit: 70, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅰ', unit: 15, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅱ', unit: 10, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅲ', unit: 6, perUser: true, daily: true },
+      { name: '欠席時対応加算', unit: 94, perUser: false, daily: false },
+    ]
+  },
+  {
+    id: 'gh-gaibu',
+    name: 'GH外部サービス利用型',
+    type: 'gh',
+    units: { '6': 344, '5': 286, '4': 228, '3': 197, '2': 147, '1': 134, 'none': 134 },
+    presets: [
+      { name: '夜間支援等体制加算Ⅰ', unit: 123, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅱ', unit: 64, perUser: true, daily: true },
+      { name: '夜間支援等体制加算Ⅲ', unit: 42, perUser: true, daily: true },
+      { name: '日中支援加算Ⅰ', unit: 94, perUser: true, daily: true },
+      { name: '日中支援加算Ⅱ', unit: 47, perUser: true, daily: true },
+      { name: '医療的ケア対応支援加算', unit: 39, perUser: true, daily: true },
+      { name: '強度行動障害支援加算', unit: 155, perUser: true, daily: true },
+      { name: '精神障害者地域移行特別加算', unit: 700, perUser: true, daily: false },
+      { name: '地域生活支援拠点等機能強化加算', unit: 50, perUser: false, daily: true },
+      { name: '入居者生活支援加算', unit: 33, perUser: true, daily: true },
+      { name: '栄養士配置加算', unit: 12, perUser: true, daily: true },
+      { name: '口腔衛生管理体制加算', unit: 30, perUser: true, daily: false },
+      { name: '地域協力活動加算', unit: 100, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅰ', unit: 187, perUser: false, daily: false },
+      { name: '訪問支援特別加算Ⅱ', unit: 280, perUser: false, daily: false },
+      { name: '喀痰吸引等支援体制加算', unit: 40, perUser: true, daily: true },
+      { name: '看護職員配置加算', unit: 70, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅰ', unit: 15, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅱ', unit: 10, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅲ', unit: 6, perUser: true, daily: true },
+      { name: '欠席時対応加算', unit: 94, perUser: false, daily: false },
+    ]
+  },
+  {
+    id: 'seikatsu',
+    name: '生活介護',
+    type: 'seikatsu',
+    hoursUnits: {
+      '6': { '3h': 372, '4h': 553, '5h': 734, '6h': 939, '7h': 1139, '7h+': 1374 },
+      '5': { '3h': 290, '4h': 442, '5h': 595, '6h': 763, '7h': 938, '7h+': 1130 },
+      '4': { '3h': 236, '4h': 360, '5h': 485, '6h': 619, '7h': 760, '7h+': 916 },
+      '3': { '3h': 195, '4h': 296, '5h': 399, '6h': 503, '7h': 616, '7h+': 782 },
+    },
+    presets: [
+      { name: '福祉専門職員配置等加算Ⅰ', unit: 15, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅱ', unit: 10, perUser: true, daily: true },
+      { name: '食事提供体制加算', unit: 30, perUser: true, daily: true },
+      { name: '入浴支援加算', unit: 55, perUser: true, daily: true },
+      { name: '欠席時対応加算', unit: 94, perUser: false, daily: false },
+      { name: '重度障害者支援加算', unit: 360, perUser: true, daily: true },
+      { name: '強度行動障害支援加算', unit: 155, perUser: true, daily: true },
+      { name: '医療的ケア対応支援加算', unit: 39, perUser: true, daily: true },
+      { name: '送迎加算（片道）', unit: 54, perUser: false, daily: false },
+      { name: '送迎加算（往復）', unit: 109, perUser: false, daily: false },
+      { name: '栄養士配置加算', unit: 12, perUser: true, daily: true },
+      { name: '口腔衛生管理体制加算', unit: 30, perUser: true, daily: false },
+      { name: '自立訓練加算', unit: 60, perUser: true, daily: true },
+    ]
+  },
+  {
+    id: 'b-type',
+    name: '就労継続支援B型',
+    type: 'b-type',
+    units: { 'base': 593 },
+    presets: [
+      { name: '福祉専門職員配置等加算Ⅰ', unit: 15, perUser: true, daily: true },
+      { name: '福祉専門職員配置等加算Ⅱ', unit: 10, perUser: true, daily: true },
+      { name: '食事提供体制加算', unit: 30, perUser: true, daily: true },
+      { name: '欠席時対応加算', unit: 94, perUser: false, daily: false },
+      { name: '施設外就労加算', unit: 100, perUser: true, daily: true },
+      { name: '施設外支援加算', unit: 100, perUser: true, daily: true },
+      { name: '平均工賃月額達成加算（10,000円以上）', unit: 89, perUser: true, daily: true },
+      { name: '平均工賃月額達成加算（15,000円以上）', unit: 118, perUser: true, daily: true },
+      { name: '平均工賃月額達成加算（25,000円以上）', unit: 177, perUser: true, daily: true },
+      { name: '就労移行連携加算', unit: 500, perUser: true, daily: false },
+      { name: '医療連携体制加算Ⅰ', unit: 500, perUser: true, daily: false },
+      { name: '重度障害者支援加算', unit: 360, perUser: true, daily: true },
+    ]
+  },
+];
+
+let currentServiceIdx = 0;
+let users = [];
+let kazanItems = [];
+
+// ===== 初期化 =====
+function init() {
+  const tabsEl = document.getElementById('tabs');
+  SERVICES.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (i === 0 ? ' active' : '');
+    btn.textContent = s.name;
+    btn.onclick = () => switchService(i);
+    tabsEl.appendChild(btn);
+  });
+  switchService(0);
+}
+
+function switchService(idx) {
+  currentServiceIdx = idx;
+  users = [];
+  kazanItems = [];
+  document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  renderServiceContent();
+  updatePresetOptions();
+  renderKazan();
+  calculate();
+}
+
+function renderServiceContent() {
+  const svc = SERVICES[currentServiceIdx];
+  const contentEl = document.getElementById('serviceContent');
+  let html = '<div class="card"><h2>👥 利用者情報</h2>';
+
+  if (svc.type === 'gh') {
+    html += `
+      <div style="margin-bottom:12px;">
+        <button class="btn-add" onclick="addGHUser()">➕ 利用者を追加</button>
+      </div>
+      <div id="userList"></div>
+    `;
+  } else if (svc.type === 'seikatsu') {
+    html += `
+      <div style="margin-bottom:12px;">
+        <button class="btn-add" onclick="addSeikatsuUser()">➕ 利用者を追加</button>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>食事提供1日あたり単価（円）</label>
+          <input type="number" id="mealPrice" value="650" min="0" oninput="calculate()">
+        </div>
+      </div>
+      <div id="userList"></div>
+    `;
+  } else if (svc.type === 'b-type') {
+    html += `
+      <div style="margin-bottom:12px;">
+        <button class="btn-add" onclick="addBTypeUser()">➕ 利用者を追加</button>
+      </div>
+      <div id="userList"></div>
+    `;
+  }
+
+  html += '</div>';
+  contentEl.innerHTML = html;
+  renderUserList();
+}
+
+function renderUserList() {
+  const svc = SERVICES[currentServiceIdx];
+  const userListEl = document.getElementById('userList');
+
+  if (users.length === 0) {
+    userListEl.innerHTML = '<p style="font-size:12px;color:#999;padding:8px 0;">利用者が登録されていません</p>';
+    return;
+  }
+
+  let html = '';
+  users.forEach((user, i) => {
+    html += '<div class="user-item">';
+    html += '<div class="user-header">';
+    html += `<div class="user-name">${user.name || '利用者' + (i+1)}</div>`;
+    html += `<button class="btn-del" onclick="removeUser(${i})">×</button>`;
+    html += '</div>';
+
+    if (svc.type === 'gh') {
+      html += '<div class="form-grid">';
+      html += `<div class="form-group"><label>氏名</label><input type="text" value="${user.name || ''}" oninput="users[${i}].name=this.value;renderUserList();calculate()"></div>`;
+      html += `<div class="form-group"><label>障害支援区分</label><select onchange="users[${i}].ku=this.value;renderUserList();calculate()">`;
+      ['6','5','4','3','2','1','none'].forEach(k => {
+        const label = k==='none' ? '区分なし' : '区分' + k;
+        html += `<option value="${k}" ${user.ku===k ? 'selected' : ''}>${label}</option>`;
+      });
+      html += `</select></div>`;
+      html += `<div class="form-group"><label>月利用日数</label><input type="number" value="${user.days || 30}" min="0" oninput="users[${i}].days=+this.value;calculate()"></div>`;
+      if (svc.unitsOut) {
+        const kuKey = user.ku || '6';
+        const rateIn  = svc.units[kuKey]    || 0;
+        const rateOut = svc.unitsOut[kuKey] || 0;
+        html += `<div class="form-group full"><label>日中の過ごし方</label><select onchange="users[${i}].daytype=this.value;renderUserList();calculate()">
+          <option value="in"  ${(user.daytype||'in')==='in'  ? 'selected' : ''}>住居内で過ごす（${rateIn}単位/日）</option>
+          <option value="out" ${(user.daytype||'in')==='out' ? 'selected' : ''}>住居以外で過ごす（70単位/日・区分問わず一律）</option>
+        </select></div>`;
+      }
+      html += `<div class="form-group"><label>家賃（円/月）</label><input type="number" value="${user.rent || 0}" min="0" oninput="users[${i}].rent=+this.value;calculate()"></div>`;
+      html += `<div class="form-group"><label>食事代（円/月）</label><input type="number" value="${user.meal || 0}" min="0" oninput="users[${i}].meal=+this.value;calculate()"></div>`;
+      html += `<div class="form-group"><label>水光熱費（円/月）</label><input type="number" value="${user.utility || 0}" min="0" oninput="users[${i}].utility=+this.value;calculate()"></div>`;
+      html += `<div class="form-group"><label>日用品費（円/月）</label><input type="number" value="${user.daily || 0}" min="0" oninput="users[${i}].daily=+this.value;calculate()"></div>`;
+      html += '</div>';
+
+      const living = (user.rent||0) + (user.meal||0) + (user.utility||0) + (user.daily||0);
+      html += `<div style="margin-top:12px; font-size:13px; color:#666;">合計生活費: ¥${living.toLocaleString()}</div>`;
+
+    } else if (svc.type === 'seikatsu') {
+      html += '<div class="form-grid">';
+      html += `<div class="form-group"><label>氏名</label><input type="text" value="${user.name || ''}" oninput="users[${i}].name=this.value;renderUserList();calculate()"></div>`;
+      html += `<div class="form-group"><label>障害支援区分</label><select onchange="users[${i}].ku=this.value;calculate()">`;
+      ['6','5','4','3'].forEach(k => html += `<option value="${k}" ${user.ku===k ? 'selected' : ''}>区分${k}</option>`);
+      html += `</select></div>`;
+      html += `<div class="form-group"><label>サービス提供時間</label><select onchange="users[${i}].hours=this.value;calculate()">`;
+      const hourLabels = {'3h':'3時間未満', '4h':'3〜4時間未満', '5h':'4〜5時間未満', '6h':'5〜6時間未満', '7h':'6〜7時間未満', '7h+':'7時間以上'};
+      Object.entries(hourLabels).forEach(([k,v]) => html += `<option value="${k}" ${user.hours===k ? 'selected' : ''}>${v}</option>`);
+      html += `</select></div>`;
+      html += `<div class="form-group"><label>月利用日数</label><input type="number" value="${user.days || 20}" min="0" oninput="users[${i}].days=+this.value;calculate()"></div>`;
+      html += '</div>';
+
+    } else if (svc.type === 'b-type') {
+      html += '<div class="form-grid">';
+      html += `<div class="form-group"><label>氏名</label><input type="text" value="${user.name || ''}" oninput="users[${i}].name=this.value;renderUserList();calculate()"></div>`;
+      html += `<div class="form-group"><label>月利用日数</label><input type="number" value="${user.days || 20}" min="0" oninput="users[${i}].days=+this.value;calculate()"></div>`;
+      html += '</div>';
+      html += `<div class="checkbox-label"><input type="checkbox" ${user.outwork ? 'checked' : ''} onchange="users[${i}].outwork=this.checked;calculate()"> 施設外就労対象者</div>`;
+    }
+
+    html += '</div>';
+  });
+
+  userListEl.innerHTML = html;
+}
+
+function addGHUser() {
+  const svc = SERVICES[currentServiceIdx];
+  users.push({ name: '', ku: '6', days: 30, rent: 0, meal: 0, utility: 0, daily: 0, daytype: svc.unitsOut ? 'in' : null });
+  renderUserList();
+}
+
+function addSeikatsuUser() {
+  users.push({ name: '', ku: '6', hours: '7h+', days: 20 });
+  renderUserList();
+}
+
+function addBTypeUser() {
+  users.push({ name: '', days: 20, outwork: false });
+  renderUserList();
+}
+
+function removeUser(idx) {
+  users.splice(idx, 1);
+  renderUserList();
+  calculate();
+}
+
+// ===== 加算 =====
+function updatePresetOptions() {
+  const svc = SERVICES[currentServiceIdx];
+}
+
+function addPreset() {
+  const svc = SERVICES[currentServiceIdx];
+  if (svc.presets.length > 0) {
+    const preset = svc.presets[0];
+    kazanItems.push({
+      name: preset.name,
+      unit: preset.unit,
+      count: 1,
+      perUser: preset.perUser,
+      daily: preset.daily
+    });
+    renderKazan();
+  }
+}
+
+function addKazan() {
+  kazanItems.push({ name: '加算名', unit: 0, count: 1, perUser: false, daily: true });
+  renderKazan();
+}
+
+function renderKazan() {
+  const svc = SERVICES[currentServiceIdx];
+  const list = document.getElementById('kazanList');
+
+  if (kazanItems.length === 0) {
+    list.innerHTML = '<p style="font-size:12px;color:#999;padding:8px 0;">加算が追加されていません</p>';
+    return;
+  }
+
+  let html = '<div class="kazan-header"><span>加算名</span><span>単位数</span><span>日数/件数</span><span>計算方法</span><span></span></div>';
+
+  kazanItems.forEach((item, i) => {
+    const svc = SERVICES[currentServiceIdx];
+    const presetMatch = svc.presets.find(p => p.name === item.name);
+    html += `
+      <div class="kazan-item">
+        <select onchange="kazanItems[${i}].name=this.value;const m=SERVICES[${currentServiceIdx}].presets.find(p=>p.name===this.value);if(m){kazanItems[${i}].unit=m.unit;kazanItems[${i}].perUser=m.perUser;kazanItems[${i}].daily=m.daily;}renderKazan();calculate()">
+          <option value="">—カスタム—</option>
+          ${svc.presets.map((p,idx) => `<option value="${p.name}" ${item.name===p.name ? 'selected' : ''}>${p.name}</option>`).join('')}
+        </select>
+        <input type="number" value="${item.unit}" min="0" oninput="kazanItems[${i}].unit=+this.value;calculate()" placeholder="0">
+        <input type="number" value="${item.count}" min="0" oninput="kazanItems[${i}].count=+this.value;calculate()" placeholder="1">
+        <select onchange="kazanItems[${i}].perUser=this.value==='user';kazanItems[${i}].daily=this.value==='daily';renderKazan();calculate()">
+          <option value="daily" ${item.daily && item.perUser ? 'selected' : ''}>利用者・日</option>
+          <option value="user" ${item.perUser && !item.daily ? 'selected' : ''}>利用者・月</option>
+          <option value="facility" ${!item.perUser && item.daily ? 'selected' : ''}>事業所・日</option>
+          <option value="once" ${!item.perUser && !item.daily ? 'selected' : ''}>固定</option>
+        </select>
+        <button class="btn-del" onclick="kazanItems.splice(${i},1);renderKazan()">×</button>
+      </div>
+    `;
+  });
+
+  list.innerHTML = html;
+}
+
+// ===== 計算 =====
+function calculate() {
+  const svc = SERVICES[currentServiceIdx];
+  const region = parseFloat(document.getElementById('region').value) || 10.0;
+  const shogugumi = parseFloat(document.getElementById('shogugumi').value) || 0;
+
+  let baseUnits = 0;
+  let baseYen = 0;
+  let userCount = users.length;
+
+  // サービス別計算
+  if (svc.type === 'gh') {
+    users.forEach(user => {
+      const unitTable = (svc.unitsOut && (user.daytype || 'in') === 'out') ? svc.unitsOut : svc.units;
+      const unit = unitTable[user.ku] || 0;
+      const userUnits = unit * (user.days || 0);
+      baseUnits += userUnits;
+      baseYen += Math.floor(userUnits * region);
+    });
+  } else if (svc.type === 'seikatsu') {
+    const mealPrice = parseInt(document.getElementById('mealPrice').value) || 0;
+    users.forEach(user => {
+      const hoursUnits = svc.hoursUnits[user.ku] || {};
+      const unit = hoursUnits[user.hours] || 0;
+      const userUnits = unit * (user.days || 0);
+      baseUnits += userUnits;
+      baseYen += Math.floor(userUnits * region);
+    });
+  } else if (svc.type === 'b-type') {
+    users.forEach(user => {
+      const unit = svc.units.base || 593;
+      const userUnits = unit * (user.days || 0);
+      baseUnits += userUnits;
+      baseYen += Math.floor(userUnits * region);
+    });
+  }
+
+  // 加算計算
+  let kazanUnits = 0;
+  let kazanYen = 0;
+  let kazanDetails = [];
+
+  kazanItems.forEach(item => {
+    let itemUnits = 0;
+    if (item.perUser && item.daily) {
+      itemUnits = item.unit * userCount * item.count;
+    } else if (item.perUser && !item.daily) {
+      itemUnits = item.unit * userCount;
+    } else if (!item.perUser && item.daily) {
+      itemUnits = item.unit * item.count;
+    } else {
+      itemUnits = item.unit * item.count;
+    }
+    kazanUnits += itemUnits;
+    const itemYen = Math.floor(itemUnits * region);
+    kazanYen += itemYen;
+    kazanDetails.push({ name: item.name, yen: itemYen });
+  });
+
+  // 処遇改善加算
+  let shogugumi_yen = 0;
+  if (shogugumi > 0) {
+    const shogogumiUnits = (baseUnits + kazanUnits) * (shogugumi / 100);
+    shogugumi_yen = Math.floor(shogogumiUnits * region);
+  }
+
+  const total = baseYen + kazanYen + shogugumi_yen;
+
+  // 結果表示
+  document.getElementById('resultTotal').textContent = '¥' + total.toLocaleString();
+
+  let html = `<div class="result-row"><span>基本報酬</span><span>¥${baseYen.toLocaleString()}</span></div>`;
+
+  if (kazanYen > 0) {
+    kazanDetails.forEach(k => {
+      html += `<div class="result-row"><span>${k.name}</span><span>¥${k.yen.toLocaleString()}</span></div>`;
+    });
+  }
+
+  if (shogugumi_yen > 0) {
+    html += `<div class="result-row"><span>処遇改善加算（${shogugumi}%）</span><span>¥${shogugumi_yen.toLocaleString()}</span></div>`;
+  }
+
+  html += `<div class="result-row"><span>月間報酬合計</span><span>¥${total.toLocaleString()}</span></div>`;
+
+  // GHの場合、実費を別表示
+  if (svc.type === 'gh' && users.length > 0) {
+    let totalLiving = 0;
+    users.forEach(user => {
+      totalLiving += (user.rent||0) + (user.meal||0) + (user.utility||0) + (user.daily||0);
+    });
+    html += `<div class="result-breakdown-detail"><strong>利用者負担・実費合計（家賃・食事・水光熱・日用品）</strong><div class="result-detail-row"><span>実費合計</span><span>¥${totalLiving.toLocaleString()}</span></div></div>`;
+  }
+
+  // 生活介護の場合、食事代を別表示
+  if (svc.type === 'seikatsu' && users.length > 0) {
+    const mealPrice = parseInt(document.getElementById('mealPrice').value) || 0;
+    let totalMealDays = 0;
+    users.forEach(user => {
+      totalMealDays += (user.days || 0);
+    });
+    const mealYen = mealPrice * totalMealDays;
+    html += `<div class="result-breakdown-detail"><strong>食事代（食事提供1日あたり${mealPrice}円）</strong><div class="result-detail-row"><span>食事代合計</span><span>¥${mealYen.toLocaleString()}</span></div></div>`;
+  }
+
+  document.getElementById('resultBreakdown').innerHTML = html;
+}
+
+// ===== リセット =====
+function resetAll() {
+  users = [];
+  kazanItems = [];
+  document.getElementById('region').value = '10.00';
+  document.getElementById('shogugumi').value = '';
+  if (document.getElementById('mealPrice')) document.getElementById('mealPrice').value = '650';
+  renderServiceContent();
+  renderKazan();
+  calculate();
+}
+
+init();
+</script>
+</body>
+</html>
